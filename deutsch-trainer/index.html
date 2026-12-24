@@ -1,1 +1,174 @@
-
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#244b67">
+<title>Deutsch Trainer — карточки немецких слов</title>
+<style>
+:root{color-scheme:light;--ink:#203342;--muted:#667783;--blue:#285d7d;--blue2:#e8f1f6;--green:#287a58;--greenbg:#e8f4ed;--red:#a64b43;--redbg:#faeeec;--line:#dce4e8;--paper:#fff;--bg:#f3f6f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#244b67;color:white;padding:22px 18px 20px;text-align:center}header h1{margin:0;font-size:clamp(24px,5vw,32px);letter-spacing:.2px}header p{margin:5px 0 0;color:#d9e7ef;font-size:14px}
+main{width:min(760px,100% - 28px);margin:22px auto 48px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 3px 14px #18394a0a}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.muted{color:var(--muted);font-size:14px}.stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.stat{background:#f1f5f7;border-radius:10px;padding:8px 12px;font-size:13px}.stat b{font-size:17px;margin-right:4px}
+.progress{height:7px;background:#e8edf0;border-radius:10px;overflow:hidden;margin-top:13px}.progress span{display:block;height:100%;width:0;background:#4b9b78;transition:width .2s}
+.card{min-height:220px;border:2px solid #d5e2e9;border-radius:18px;background:linear-gradient(145deg,#fff,#f4f8fa);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 16px;cursor:pointer;user-select:none;transition:transform .18s,border-color .18s}
+.card:active{transform:scale(.99)}.card .hint{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:13px}.card .word{font-size:clamp(32px,8vw,48px);font-weight:700;color:var(--blue);overflow-wrap:anywhere}.card .translation{font-size:clamp(25px,6vw,36px);font-weight:650;color:var(--green)}.card .sub{font-size:15px;color:var(--muted);margin-top:10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.btn{border:0;border-radius:11px;padding:12px 15px;font:inherit;font-weight:650;cursor:pointer;min-height:46px}.btn:disabled{opacity:.45;cursor:not-allowed}.good{background:var(--greenbg);color:var(--green)}.again{background:var(--redbg);color:var(--red)}.primary{background:var(--blue);color:white}.secondary{background:#edf2f5;color:#334b5b}.danger{background:#faeeec;color:var(--red)}.small{padding:8px 11px;min-height:36px;font-size:14px}
+.notice{padding:13px 14px;border-radius:11px;background:#f1f5f7;color:#526571;font-size:14px}.empty{text-align:center;padding:22px 8px}.empty h2{margin:0 0 7px;font-size:22px}
+h2{font-size:20px;margin:0 0 13px}label{display:block;font-size:14px;font-weight:600;margin:10px 0 5px}input[type=text]{width:100%;padding:12px;border:1px solid #cbd7dd;border-radius:9px;font:inherit;background:white;color:var(--ink)}input:focus{outline:2px solid #8db4ca;outline-offset:1px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+details summary{cursor:pointer;font-weight:700;list-style:none}details summary::-webkit-details-marker{display:none}.summaryline{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.wordlist{margin-top:13px;display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px}.item strong{display:block}.item small{color:var(--muted)}.item-actions{display:flex;gap:6px;flex-shrink:0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px}
+@media(max-width:520px){main{width:calc(100% - 20px);margin-top:12px}.panel{padding:14px;border-radius:13px}.formgrid{grid-template-columns:1fr}.card{min-height:205px}.item{align-items:flex-start}.item-actions{flex-direction:column}.btn{padding:11px 9px}}
+</style>
+</head>
+<body>
+<header><h1>Deutsch Trainer</h1><p>Немецкие слова — спокойно, понемногу, с повторением</p></header>
+<main>
+<section class="panel">
+ <div class="topline"><div><strong>Тренировка</strong><div class="muted" id="sessionLabel">Подбираем слова для повторения…</div></div><button class="btn secondary small" id="allBtn">Все слова</button></div>
+ <div class="stats">
+  <div class="stat"><b id="dueCount">0</b>к повторению</div><div class="stat"><b id="knownCount">0</b>знаю</div><div class="stat"><b id="totalCount">0</b>всего слов</div>
+ </div>
+ <div class="progress"><span id="progressBar"></span></div>
+</section>
+<section class="panel">
+ <div id="studyArea">
+  <div class="card" id="flashcard" role="button" tabindex="0" aria-label="Показать перевод">
+   <div class="hint" id="cardHint">НЕМЕЦКОЕ СЛОВО</div><div class="word" id="frontWord">der Wald</div><div class="sub" id="cardSub">Нажми на карточку, чтобы увидеть перевод</div>
+  </div>
+  <div class="actions"><button class="btn again" id="againBtn">↻ Не запомнил</button><button class="btn good" id="knownBtn">✓ Запомнил</button></div>
+  <p class="muted" style="text-align:center;margin:10px 0 0">Сначала попробуй вспомнить перевод. Затем открой карточку и оцени себя.</p>
+ </div>
+ <div class="empty" id="emptyArea" hidden><h2 id="emptyTitle">На сегодня всё!</h2><p class="muted" id="emptyText">Новых слов для повторения пока нет.</p><button class="btn primary" id="emptyAllBtn">Посмотреть все слова</button></div>
+</section>
+<section class="panel">
+ <h2 id="formTitle">Добавить новое слово</h2>
+ <form id="wordForm">
+  <div class="formgrid"><div><label for="german">Немецкое слово или выражение</label><input id="german" type="text" required maxlength="100" placeholder="например, der Baum"></div><div><label for="russian">Перевод</label><input id="russian" type="text" required maxlength="160" placeholder="например, дерево"></div></div>
+  <div class="form-actions"><button class="btn primary" id="saveBtn" type="submit">Добавить слово</button><button class="btn secondary" type="button" id="cancelEdit" hidden>Отмена</button></div>
+ </form>
+ <p class="muted">Можно добавлять отдельные слова и целые выражения. Например: <i>Ich gehe spazieren — Я иду гулять.</i></p>
+</section>
+<section class="panel">
+ <details id="listDetails">
+  <summary><div class="summaryline"><span>Мой словарь</span><span class="muted" id="listCount">0 слов　＋</span></div></summary>
+  <div class="wordlist" id="wordList"></div>
+ </details>
+</section>
+<section class="panel">
+ <h2>Перенос между компьютером и телефоном</h2>
+ <p class="muted">Слова и интервалы хранятся в этом браузере. Чтобы перенести словарь на другое устройство, экспортируй файл здесь, а затем импортируй его там.</p>
+ <div class="form-actions"><button class="btn secondary" id="exportBtn">↓ Экспортировать словарь</button><button class="btn secondary" id="importBtn">↑ Импортировать словарь</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+ <p class="muted" style="margin-bottom:0">Совет: периодически сохраняй резервную копию. Импорт заменяет текущий словарь на выбранную копию.</p>
+</section>
+</main>
+<footer>Deutsch Trainer · Работает локально в браузере · Интернет нужен только для открытия страницы на GitHub Pages</footer>
+<script>
+(() => {
+"use strict";
+const KEY="deutschTrainer_v1";
+const intervals=[1,3,7,14,30];
+const $=id=>document.getElementById(id);
+const starter=[
+ {id:"w1",de:"der Wald",ru:"лес",reps:0,due:0,created:Date.now()},
+ {id:"w2",de:"der Baum",ru:"дерево",reps:0,due:0,created:Date.now()},
+ {id:"w3",de:"das Blatt",ru:"лист",reps:0,due:0,created:Date.now()},
+ {id:"w4",de:"gehen",ru:"идти, ходить",reps:0,due:0,created:Date.now()},
+ {id:"w5",de:"spazieren gehen",ru:"гулять, ходить на прогулку",reps:0,due:0,created:Date.now()}
+];
+let words=load(), current=null, flipped=false, sessionDone=0, editing=null, showAll=false, seenAll=new Set();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x))return x;}catch(e){}return starter;}
+function save(){localStorage.setItem(KEY,JSON.stringify(words));renderStats();renderList();}
+function dueNow(w){return !w.due||w.due<=Date.now();}
+function dueWords(){return words.filter(dueNow).sort((a,b)=>(a.due||0)-(b.due||0));}
+function renderStats(){
+ $("dueCount").textContent=dueWords().length;
+ $("knownCount").textContent=words.filter(w=>w.reps>=3).length;
+ $("totalCount").textContent=words.length;
+ $("listCount").textContent=words.length+" слов　＋";
+ $("progressBar").style.width=(words.length?Math.min(100,sessionDone/words.length*100):0)+"%";
+}
+function chooseNext(){
+ const pool=showAll?words.filter(w=>!seenAll.has(w.id)):dueWords();
+ current=pool.length?pool[0]:null;flipped=false;renderCard();
+}
+function renderCard(){
+ const has=!!current;
+ $("studyArea").hidden=!has;$("emptyArea").hidden=has;
+ if(!has){
+  const due=dueWords().length;
+  $("emptyTitle").textContent=words.length?"На сегодня пока всё!":"Словарь пока пуст";
+  $("emptyText").textContent=words.length?(due?"Можно продолжить тренировку.":"Все доступные слова повторены. Следующие появятся по расписанию."):"Добавь первое немецкое слово в форму ниже.";
+  $("sessionLabel").textContent="Тренировка завершена";
+  return;
+ }
+ $("sessionLabel").textContent=showAll?"Просмотр всех слов":"Слова, которые пора повторить";
+ $("cardHint").textContent=flipped?"ПЕРЕВОД":"НЕМЕЦКОЕ СЛОВО";
+ $("frontWord").textContent=flipped?current.ru:current.de;
+ $("frontWord").className=flipped?"translation":"word";
+ $("cardSub").textContent=flipped?current.de:"Нажми на карточку, чтобы увидеть перевод";
+ $("flashcard").setAttribute("aria-label",flipped?"Перевод показан":"Показать перевод");
+}
+function flip(){if(!current)return;flipped=!flipped;renderCard();}
+function answer(remembered){
+ if(!current)return;
+ if(showAll)seenAll.add(current.id);
+ if(remembered){current.reps=(current.reps||0)+1;const days=intervals[Math.min(current.reps-1,intervals.length-1)];current.due=Date.now()+days*86400000;}
+ else{current.reps=0;current.due=Date.now()+10*60000;}
+ sessionDone++;save();chooseNext();
+}
+function renderList(){
+ const box=$("wordList");box.innerHTML="";
+ if(!words.length){box.innerHTML='<p class="muted">Пока нет слов. Добавь первое выше.</p>';return;}
+ [...words].sort((a,b)=>a.de.localeCompare(b.de,"de")).forEach(w=>{
+  const row=document.createElement("div");row.className="item";
+  const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=w.de;const small=document.createElement("small");small.textContent=w.ru+" · "+(w.reps||0)+" успешных повторений";info.append(strong,small);
+  const acts=document.createElement("div");acts.className="item-actions";
+  const edit=document.createElement("button");edit.className="btn secondary small";edit.textContent="Изменить";edit.onclick=()=>startEdit(w.id);
+  const del=document.createElement("button");del.className="btn danger small";del.textContent="Удалить";del.onclick=()=>removeWord(w.id);
+  acts.append(edit,del);row.append(info,acts);box.append(row);
+ });
+}
+function startEdit(id){
+ const w=words.find(x=>x.id===id);if(!w)return;editing=id;$("german").value=w.de;$("russian").value=w.ru;
+ $("formTitle").textContent="Изменить слово";$("saveBtn").textContent="Сохранить";$("cancelEdit").hidden=false;
+ $("german").focus();window.scrollTo({top:$("wordForm").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});
+}
+function resetForm(){editing=null;$("wordForm").reset();$("formTitle").textContent="Добавить новое слово";$("saveBtn").textContent="Добавить слово";$("cancelEdit").hidden=true;}
+function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Удалить слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&&current.id===id)chooseNext();save();}
+$("wordForm").addEventListener("submit",e=>{
+ e.preventDefault();const de=$("german").value.trim(),ru=$("russian").value.trim();if(!de||!ru)return;
+ if(editing){const w=words.find(x=>x.id===editing);if(w){w.de=de;w.ru=ru;}}
+ else{words.push({id:"w"+Date.now()+Math.random().toString(16).slice(2,6),de,ru,reps:0,due:0,created:Date.now()});}
+ resetForm();save();showAll=false;chooseNext();
+});
+$("cancelEdit").onclick=resetForm;
+$("flashcard").onclick=flip;
+$("flashcard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}};
+$("knownBtn").onclick=()=>answer(true);$("againBtn").onclick=()=>answer(false);
+$("allBtn").onclick=()=>{showAll=!showAll;seenAll.clear();$("allBtn").textContent=showAll?"Только к повторению":"Все слова";chooseNext();};
+$("emptyAllBtn").onclick=()=>{showAll=true;seenAll.clear();$("allBtn").textContent="Только к повторению";chooseNext();};
+$("exportBtn").onclick=()=>{
+ const data={format:"DeutschTrainer",version:1,exportedAt:new Date().toISOString(),words};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="deutsch-trainer-woerter.json";a.click();URL.revokeObjectURL(url);
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());const incoming=Array.isArray(data)?data:data.words;
+  if(!Array.isArray(incoming)||!incoming.every(w=>w&&typeof w.de==="string"&&typeof w.ru==="string"))throw Error("bad");
+  if(!confirm("Импортировать "+incoming.length+" слов? Текущий словарь будет заменён."))return;
+  words=incoming.map((w,i)=>({id:String(w.id||("import"+i)),de:w.de,ru:w.ru,reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0),created:Number(w.created)||Date.now()}));
+  save();showAll=false;chooseNext();alert("Готово! Словарь импортирован.");
+ }catch(err){alert("Не удалось прочитать файл. Выбери резервную копию Deutsch Trainer в формате JSON.");}
+ e.target.value="";
+};
+renderStats();renderList();chooseNext();
+})();
+</script>
+</body>
+</html>
