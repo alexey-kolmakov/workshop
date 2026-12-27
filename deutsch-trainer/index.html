@@ -54,22 +54,30 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
 </section>
 <section class="panel">
  <details id="listDetails">
-  <summary><div class="summaryline"><span>Мой словарь</span><span class="muted" id="listCount">0 слов　＋</span></div></summary>
+  <summary><div class="summaryline"><span>Мой словарь</span><span class="muted" id="listCount">0 слов ＋</span></div></summary>
   <div class="wordlist" id="wordList"></div>
  </details>
 </section>
 <section class="panel">
  <h2>Перенос между компьютером и телефоном</h2>
- <p class="muted">Слова и интервалы хранятся в этом браузере. Чтобы перенести словарь на другое устройство, экспортируй файл здесь, а затем импортируй его там.</p>
- <div class="form-actions"><button class="btn secondary" id="exportBtn">↓ Экспортировать словарь</button><button class="btn secondary" id="importBtn">↑ Импортировать словарь</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
- <p class="muted" style="margin-bottom:0">Совет: периодически сохраняй резервную копию. Импорт заменяет текущий словарь на выбранную копию.</p>
+ <p class="muted">Слова автоматически подтягиваются из <code>deutsch-trainer-woerter.json</code> на GitHub, а личный прогресс хранится в этом браузере.</p>
+ <div class="form-actions">
+  <button class="btn secondary" id="syncBtn" type="button">↻ Обновить с GitHub</button>
+  <button class="btn secondary" id="exportBtn" type="button">↓ Экспортировать словарь</button>
+  <button class="btn secondary" id="importBtn" type="button">↑ Импортировать словарь</button>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+ </div>
+ <p class="muted" id="syncStatus" style="margin-bottom:0">Источник словаря: проверка…</p>
 </section>
 </main>
-<footer>Deutsch Trainer · Работает локально в браузере · Интернет нужен только для открытия страницы в Облаке</footer>
+<footer>Deutsch Trainer · Работает локально в браузере · Интернет нужен только для обновления словаря с GitHub</footer>
 <script>
 (() => {
 "use strict";
 const KEY="deutschTrainer_v1";
+const PROGRESS_KEY="deutschTrainer_progress_v1";
+const CACHE_KEY="deutschTrainer_remote_cache_v1";
+const WORDS_URL="./deutsch-trainer-woerter.json";
 const intervals=[1,3,7,14,30];
 const $=id=>document.getElementById(id);
 const starter=[
@@ -79,16 +87,133 @@ const starter=[
  {id:"w4",de:"gehen",ru:"идти, ходить",reps:0,due:0,created:Date.now()},
  {id:"w5",de:"spazieren gehen",ru:"гулять, ходить на прогулку",reps:0,due:0,created:Date.now()}
 ];
-let words=load(), current=null, flipped=false, sessionDone=0, editing=null, showAll=false, seenAll=new Set();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x))return x;}catch(e){}return starter;}
-function save(){localStorage.setItem(KEY,JSON.stringify(words));renderStats();renderList();}
+
+const normText = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+const pairKey = (de, ru) => "pair:" + normText(de) + "|" + normText(ru);
+
+function readJson(key){
+ try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}
+}
+
+function loadProgressMap(){
+ const map = new Map();
+ const saved = readJson(PROGRESS_KEY);
+ if(saved && typeof saved === "object" && !Array.isArray(saved)){
+  for(const [k,v] of Object.entries(saved)){
+   if(v && typeof v === "object"){
+    map.set(k,{reps:Math.max(0,Number(v.reps)||0),due:Math.max(0,Number(v.due)||0)});
+   }
+  }
+ }
+ const legacy = readJson(KEY);
+ if(Array.isArray(legacy)){
+  for(const w of legacy){
+   if(!w || typeof w.de !== "string" || typeof w.ru !== "string") continue;
+   const entry = {reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
+   const pKey = pairKey(w.de, w.ru);
+   if(!map.has(pKey)) map.set(pKey, entry);
+   if(w.id && !map.has("id:" + String(w.id))) map.set("id:" + String(w.id), entry);
+  }
+ }
+ return map;
+}
+
+function saveProgressMap(list){
+ const obj = {};
+ for(const w of list){
+  const entry = {reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
+  if(w.id) obj["id:" + String(w.id)] = entry;
+  obj[pairKey(w.de, w.ru)] = entry;
+ }
+ localStorage.setItem(PROGRESS_KEY, JSON.stringify(obj));
+}
+
+function mergeWordsWithProgress(incoming, progressMap){
+ return incoming.map((w,i)=>{
+  const id = String(w.id || ("w" + i));
+  const de = String(w.de).trim();
+  const ru = String(w.ru).trim();
+  const p = progressMap.get("id:" + id) || progressMap.get(pairKey(de, ru)) || {
+   reps: Math.max(0, Number(w.reps) || 0),
+   due: Math.max(0, Number(w.due) || 0)
+  };
+  return {
+   id,
+   de,
+   ru,
+   reps: Math.max(0, Number(p.reps) || 0),
+   due: Math.max(0, Number(p.due) || 0),
+   created: Number(w.created) || Date.now()
+  };
+ });
+}
+
+function extractWords(data){
+ const arr = Array.isArray(data) ? data : (data && Array.isArray(data.words) ? data.words : null);
+ if(!arr || !arr.every(w => w && typeof w.de === "string" && typeof w.ru === "string")) return null;
+ return arr;
+}
+
+function loadInitialLocal(){
+ const progressMap = loadProgressMap();
+ const cachedRemote = extractWords(readJson(CACHE_KEY));
+ if(cachedRemote){
+  return { words: mergeWordsWithProgress(cachedRemote, progressMap), source: "cache" };
+ }
+ const legacy = extractWords(readJson(KEY));
+ if(legacy){
+  return { words: mergeWordsWithProgress(legacy, progressMap), source: "local" };
+ }
+ return { words: mergeWordsWithProgress(starter, progressMap), source: "fallback" };
+}
+
+async function loadWords(){
+ const progressMap = loadProgressMap();
+ const url = `${WORDS_URL}?v=${Date.now()}`;
+ try{
+  const res = await fetch(url, { cache: "no-store" });
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const remoteWords = extractWords(data);
+  if(!remoteWords) throw new Error("Неверный формат JSON");
+  localStorage.setItem(CACHE_KEY, JSON.stringify(remoteWords));
+  return { words: mergeWordsWithProgress(remoteWords, progressMap), source: "github" };
+ }catch(err){
+  const cachedRemote = extractWords(readJson(CACHE_KEY));
+  if(cachedRemote){
+   return { words: mergeWordsWithProgress(cachedRemote, progressMap), source: "cache" };
+  }
+  return null;
+ }
+}
+
+function setSyncStatus(source){
+ const labels = {
+  github: "Источник словаря: GitHub (deutsch-trainer-woerter.json), прогресс сохранён локально.",
+  cache: "Источник словаря: офлайн-кэш последнего обновления с GitHub.",
+  local: "Источник словаря: локальные данные браузера.",
+  fallback: "Источник словаря: встроенный стартовый набор."
+ };
+ $("syncStatus").textContent = labels[source] || labels.local;
+}
+
+let init = loadInitialLocal();
+let words = init.words, current = null, flipped = false, sessionDone = 0, editing = null, showAll = false, seenAll = new Set();
+setSyncStatus(init.source);
+
+function save(){
+ localStorage.setItem(KEY, JSON.stringify(words));
+ saveProgressMap(words);
+ renderStats();
+ renderList();
+}
 function dueNow(w){return !w.due||w.due<=Date.now();}
 function dueWords(){return words.filter(dueNow).sort((a,b)=>(a.due||0)-(b.due||0));}
 function renderStats(){
  $("dueCount").textContent=dueWords().length;
  $("knownCount").textContent=words.filter(w=>w.reps>=3).length;
  $("totalCount").textContent=words.length;
- $("listCount").textContent=words.length+" слов　＋";
+ $("listCount").textContent=words.length+" слов ＋";
  $("progressBar").style.width=(words.length?Math.min(100,sessionDone/words.length*100):0)+"%";
 }
 function chooseNext(){
@@ -138,7 +263,7 @@ function startEdit(id){
  $("german").focus();window.scrollTo({top:$("wordForm").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});
 }
 function resetForm(){editing=null;$("wordForm").reset();$("formTitle").textContent="Добавить новое слово";$("saveBtn").textContent="Добавить слово";$("cancelEdit").hidden=true;}
-function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Удалить слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&&current.id===id)chooseNext();save();}
+function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Удалить слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&¤t.id===id)chooseNext();save();}
 $("wordForm").addEventListener("submit",e=>{
  e.preventDefault();const de=$("german").value.trim(),ru=$("russian").value.trim();if(!de||!ru)return;
  if(editing){const w=words.find(x=>x.id===editing);if(w){w.de=de;w.ru=ru;}}
@@ -159,16 +284,40 @@ $("exportBtn").onclick=()=>{
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
- try{const data=JSON.parse(await file.text());const incoming=Array.isArray(data)?data:data.words;
-  if(!Array.isArray(incoming)||!incoming.every(w=>w&&typeof w.de==="string"&&typeof w.ru==="string"))throw Error("bad");
+ try{const data=JSON.parse(await file.text());const incoming=extractWords(data);
+  if(!incoming)throw Error("bad");
   if(!confirm("Импортировать "+incoming.length+" слов? Текущий словарь будет заменён."))return;
-  words=incoming.map((w,i)=>({id:String(w.id||("import"+i)),de:w.de,ru:w.ru,reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0),created:Number(w.created)||Date.now()}));
-  save();showAll=false;chooseNext();alert("Готово! Словарь импортирован.");
+  const progressMap = loadProgressMap();
+  words = mergeWordsWithProgress(incoming, progressMap);
+  save();showAll=false;chooseNext();alert("Готово! Словарь импортирован (личный прогресс сохранён).");
  }catch(err){alert("Не удалось прочитать файл. Выбери резервную копию Deutsch Trainer в формате JSON.");}
  e.target.value="";
 };
+
+async function syncFromGitHub(manual=false){
+ const btn = $("syncBtn");
+ btn.disabled = true;
+ const result = await loadWords();
+ btn.disabled = false;
+ if(result){
+  words = result.words;
+  setSyncStatus(result.source);
+  save();
+  seenAll.clear();
+  chooseNext();
+  if(manual) alert("Словарь обновлён с GitHub (" + words.length + " слов).");
+ }else if(manual){
+  alert("Не удалось загрузить deutsch-trainer-woerter.json. Используется локальная копия.");
+ }
+}
+$("syncBtn").onclick = () => syncFromGitHub(true);
+
 renderStats();renderList();chooseNext();
+syncFromGitHub(false);
 })();
 </script>
 </body>
 </html>
+```[cite: 1, 2]
+
+Заливай этот `index.html` рядом с `deutsch-trainer-woerter.json` — после публикации на GitHub Pages у всех пользователей слова начнут подтягиваться автоматически при открытии[cite: 1, 2].
