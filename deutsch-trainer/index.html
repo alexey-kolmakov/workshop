@@ -62,9 +62,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
  <h2></h2>
  <p class="muted">Слова автоматично підтягуються з <code></code> сервера у хмарі, а особистий прогрес зберігається у цьому браузері.</p>
  <div class="form-actions">
-  <button class="btn secondary" id="syncBtn" type="button">↻ Оновити із сервера</button>
-  <button class="btn secondary" id="exportBtn" type="button">↓ Експортувати у файл .json</button>
-  <button class="btn secondary" id="importBtn" type="button">↑ Імпортувати файл .json</button>
+  <button class="btn secondary" id="syncBtn" type="button">↻ Оновити (завантажити актуальний словник)</button>
+ 
   <input id="importFile" type="file" accept=".json,application/json" hidden>
  </div>
  <p class="muted" id="syncStatus" style="margin-bottom:0">Джерело словника: перевірка...</p>
@@ -262,7 +261,7 @@ async function syncFromGitHub(manual=false){
   words=result.words;setSyncStatus(result.source);save();seenAll.clear();chooseNext();
   if(manual)alert("Словник оновлено ("+words.length+" слів).");
  }else if(manual){
-  alert(location.protocol==="file:"?"Локальний режим (file://): автозавантаження недоступне, відкрий за посиланням GitHub Pages.":"Не вдалося завантажити deutsch-trainer-woerter.json.");
+  alert(location.protocol==="file:"?"Локальний режим (file://): автозавантаження з сервера недоступне.":"Не вдалося завантажити deutsch-trainer-woerter.json.");
  }
 }
 
