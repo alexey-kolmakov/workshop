@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#244b67">
-<title>Deutsch Trainer — карточки немецких слов</title>
+<title>Карточки немецких слов</title>
 <style>
 :root{color-scheme:light;--ink:#203342;--muted:#667783;--blue:#285d7d;--blue2:#e8f1f6;--green:#287a58;--greenbg:#e8f4ed;--red:#a64b43;--redbg:#faeeec;--line:#dce4e8;--paper:#fff;--bg:#f3f6f7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -25,7 +25,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
 </style>
 </head>
 <body>
-<header><h1>Deutsch Trainer</h1><p>Немецкие слова — спокойно, понемногу, с повторением</p></header>
+<header><h1>Deutsch Trainer</h1><p></p></header>
 <main>
 <section class="panel">
  <div class="topline"><div><strong>Тренировка</strong><div class="muted" id="sessionLabel">Подбираем слова для повторения…</div></div><button class="btn secondary small" id="allBtn">Все слова</button></div>
@@ -37,7 +37,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
 <section class="panel">
  <div id="studyArea">
   <div class="card" id="flashcard" role="button" tabindex="0" aria-label="Показать перевод">
-   <div class="hint" id="cardHint">НЕМЕЦКОЕ СЛОВО</div><div class="word" id="frontWord">der Wald</div><div class="sub" id="cardSub">Нажми на карточку, чтобы увидеть перевод</div>
+   <div class="hint" id="cardHint"></div><div class="word" id="frontWord">der Wald</div><div class="sub" id="cardSub">Нажми на карточку, чтобы увидеть перевод</div>
   </div>
   <div class="actions"><button class="btn again" id="againBtn">↻ Не запомнил</button><button class="btn good" id="knownBtn">✓ Запомнил</button></div>
   <p class="muted" style="text-align:center;margin:10px 0 0">Сначала попробуй вспомнить перевод. Затем открой карточку и оцени себя.</p>
@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
 <section class="panel">
  <h2 id="formTitle">Добавить новое слово</h2>
  <form id="wordForm">
-  <div class="formgrid"><div><label for="german">Немецкое слово или выражение</label><input id="german" type="text" required maxlength="100" placeholder="например, der Baum"></div><div><label for="russian">Перевод</label><input id="russian" type="text" required maxlength="160" placeholder="например, дерево"></div></div>
+  <div class="formgrid"><div><label for="german">Слово или выражение</label><input id="german" type="text" required maxlength="100" placeholder=""></div><div><label for="russian">Перевод</label><input id="russian" type="text" required maxlength="160" placeholder=""></div></div>
   <div class="form-actions"><button class="btn primary" id="saveBtn" type="submit">Добавить слово</button><button class="btn secondary" type="button" id="cancelEdit" hidden>Отмена</button></div>
  </form>
  <p class="muted">Можно добавлять отдельные слова и целые выражения. Например: <i>Ich gehe spazieren — Я иду гулять.</i></p>
@@ -65,7 +65,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
  <p class="muted" style="margin-bottom:0">Совет: периодически сохраняй резервную копию. Импорт заменяет текущий словарь на выбранную копию.</p>
 </section>
 </main>
-<footer>Deutsch Trainer · Работает локально в браузере · Интернет нужен только для открытия страницы на GitHub Pages</footer>
+<footer>Deutsch Trainer · Работает локально в браузере · Интернет нужен только для открытия страницы в Облаке</footer>
 <script>
 (() => {
 "use strict";
@@ -106,7 +106,7 @@ function renderCard(){
   return;
  }
  $("sessionLabel").textContent=showAll?"Просмотр всех слов":"Слова, которые пора повторить";
- $("cardHint").textContent=flipped?"ПЕРЕВОД":"НЕМЕЦКОЕ СЛОВО";
+ $("cardHint").textContent=flipped?"ПЕРЕВОД":"СЛОВО";
  $("frontWord").textContent=flipped?current.ru:current.de;
  $("frontWord").className=flipped?"translation":"word";
  $("cardSub").textContent=flipped?current.de:"Нажми на карточку, чтобы увидеть перевод";
