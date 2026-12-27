@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#244b67">
-<title>Карточки немецких слов</title>
+<title>𝓓𝓮𝓾𝓽𝓼𝓬𝓱-𝓥𝓸𝓴𝓪𝓫𝓮𝓵𝓽𝓻𝓪𝓲𝓷𝓮𝓻</title>
 <style>
 :root{color-scheme:light;--ink:#203342;--muted:#667783;--blue:#285d7d;--blue2:#e8f1f6;--green:#287a58;--greenbg:#e8f4ed;--red:#a64b43;--redbg:#faeeec;--line:#dce4e8;--paper:#fff;--bg:#f3f6f7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -25,52 +25,52 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
 </style>
 </head>
 <body>
-<header><h1>Deutsch Trainer</h1><p></p></header>
+<header><h1>𝓓𝓮𝓾𝓽𝓼𝓬𝓱-𝓥𝓸𝓴𝓪𝓫𝓮𝓵𝓽𝓻𝓪𝓲𝓷𝓮𝓻</h1><p></p></header>
 <main>
 <section class="panel">
- <div class="topline"><div><strong>Тренировка</strong><div class="muted" id="sessionLabel">Подбираем слова для повторения…</div></div><button class="btn secondary small" id="allBtn" type="button">Все слова</button></div>
+ <div class="topline"><div><strong></strong><div class="muted" id="sessionLabel">Підбираємо слова для повторення.</div></div><button class="btn secondary small" id="allBtn" type="button">Усі слова</button></div>
  <div class="stats">
-  <div class="stat"><b id="dueCount">0</b>к повторению</div><div class="stat"><b id="knownCount">0</b>знаю</div><div class="stat"><b id="totalCount">0</b>всего слов</div>
+  <div class="stat"><b id="dueCount">0</b>до повторення</div><div class="stat"><b id="knownCount">0</b>знаю</div><div class="stat"><b id="totalCount">0</b>всього слів</div>
  </div>
  <div class="progress"><span id="progressBar"></span></div>
 </section>
 <section class="panel">
  <div id="studyArea">
-  <div class="card" id="flashcard" role="button" tabindex="0" aria-label="Показать перевод">
-   <div class="hint" id="cardHint"></div><div class="word" id="frontWord">der Wald</div><div class="sub" id="cardSub">Нажми на карточку, чтобы увидеть перевод</div>
+  <div class="card" id="flashcard" role="button" tabindex="0" aria-label="Показати переклад">
+   <div class="hint" id="cardHint"></div><div class="word" id="frontWord">der Wald</div><div class="sub" id="cardSub">Натисніть на картку, щоб побачити переклад</div>
   </div>
-  <div class="actions"><button class="btn again" id="againBtn" type="button">↻ Не запомнил</button><button class="btn good" id="knownBtn" type="button">✓ Запомнил</button></div>
-  <p class="muted" style="text-align:center;margin:10px 0 0">Сначала попробуй вспомнить перевод. Затем открой карточку и оцени себя.</p>
+  <div class="actions"><button class="btn again" id="againBtn" type="button">↻ Не пам'ятаю</button><button class="btn good" id="knownBtn" type="button">✓ Запам'ятав(ла)</button></div>
+  <p class="muted" style="text-align:center;margin:10px 0 0">Спочатку спробуй згадати переклад. Потім відкрий картку та оціни себе.</p>
  </div>
- <div class="empty" id="emptyArea" hidden><h2 id="emptyTitle">На сегодня всё!</h2><p class="muted" id="emptyText">Новых слов для повторения пока нет.</p><button class="btn primary" id="emptyAllBtn" type="button">Посмотреть все слова</button></div>
+ <div class="empty" id="emptyArea" hidden><h2 id="emptyTitle">На сьогодні все!</h2><p class="muted" id="emptyText">Нових слів для повторення поки що немає.</p><button class="btn primary" id="emptyAllBtn" type="button">Переглянути всі слова</button></div>
 </section>
 <section class="panel">
- <h2 id="formTitle">Добавить новое слово</h2>
+ <h2 id="formTitle">Додати нове слово</h2>
  <form id="wordForm">
-  <div class="formgrid"><div><label for="german">Слово или выражение</label><input id="german" type="text" required maxlength="100" placeholder=""></div><div><label for="russian">Перевод</label><input id="russian" type="text" required maxlength="160" placeholder=""></div></div>
-  <div class="form-actions"><button class="btn primary" id="saveBtn" type="submit">Добавить слово</button><button class="btn secondary" id="cancelEdit" type="button" hidden>Отмена</button></div>
+  <div class="formgrid"><div><label for="german">Слово чи вираз</label><input id="german" type="text" required maxlength="100" placeholder=""></div><div><label for="russian">Переклад</label><input id="russian" type="text" required maxlength="160" placeholder=""></div></div>
+  <div class="form-actions"><button class="btn primary" id="saveBtn" type="submit">Додати слово</button><button class="btn secondary" id="cancelEdit" type="button" hidden>Скасування</button></div>
  </form>
- <p class="muted">Можно добавлять отдельные слова и целые выражения. Например: <i>Ich gehe spazieren — Я иду гулять.</i></p>
+ <p class="muted">Можна додавати окремі слова та цілі вирази. Наприклад: <i>Ich gehe spazieren — Я йду гуляти.</i></p>
 </section>
 <section class="panel">
  <details id="listDetails">
-  <summary><div class="summaryline"><span>Мой словарь</span><span class="muted" id="listCount">0 слов ＋</span></div></summary>
+  <summary><div class="summaryline"><span>Мій словник</span><span class="muted" id="listCount">0 слів ＋</span></div></summary>
   <div class="wordlist" id="wordList"></div>
  </details>
 </section>
 <section class="panel">
- <h2>Перенос между компьютером и телефоном</h2>
- <p class="muted">Слова автоматически подтягиваются из <code>deutsch-trainer-woerter.json</code> на GitHub, а личный прогресс хранится в этом браузере.</p>
+ <h2></h2>
+ <p class="muted">Слова автоматично підтягуються з <code></code> сервера у хмарі, а особистий прогрес зберігається у цьому браузері.</p>
  <div class="form-actions">
-  <button class="btn secondary" id="syncBtn" type="button">↻ Обновить с GitHub</button>
-  <button class="btn secondary" id="exportBtn" type="button">↓ Экспортировать словарь</button>
-  <button class="btn secondary" id="importBtn" type="button">↑ Импортировать словарь</button>
+  <button class="btn secondary" id="syncBtn" type="button">↻ Оновити із сервера</button>
+  <button class="btn secondary" id="exportBtn" type="button">↓ Експортувати у файл .json</button>
+  <button class="btn secondary" id="importBtn" type="button">↑ Імпортувати файл .json</button>
   <input id="importFile" type="file" accept=".json,application/json" hidden>
  </div>
- <p class="muted" id="syncStatus" style="margin-bottom:0">Источник словаря: проверка…</p>
+ <p class="muted" id="syncStatus" style="margin-bottom:0">Джерело словника: перевірка...</p>
 </section>
 </main>
-<footer>Deutsch Trainer · Работает локально в браузере · Интернет нужен только для обновления словаря с GitHub</footer>
+<footer>𝓓𝓮𝓾𝓽𝓼𝓬𝓱-𝓥𝓸𝓴𝓪𝓫𝓮𝓵𝓽𝓻𝓪𝓲𝓷𝓮𝓻 · Працює локально у браузері · Інтернет потрібен лише для оновлення словника</footer>
 <script>
 (() => {
 "use strict";
@@ -157,10 +157,10 @@ function loadInitialLocal(){
 }
 function setSyncStatus(source){
  const labels={
-  github:"Источник словаря: GitHub (deutsch-trainer-woerter.json), прогресс сохранён локально.",
-  cache:"Источник словаря: офлайн-кэш последнего обновления с GitHub.",
-  local:"Источник словаря: локальные данные браузера.",
-  fallback:"Источник словаря: встроенный стартовый набор (локальный режим)."
+  github:"Джерело словника: GitHub (deutsch-trainer-woerter.json), прогрес збережений локально.",
+  cache:"Джерело словника: офлайн-кеш останнього поновлення з GitHub.",
+  local:"Джерело словника: локальні дані браузера.",
+  fallback:"Джерело словника: стартовий набір (локальний режим)."
  };
  setText("syncStatus",labels[source]||labels.local);
 }
@@ -194,17 +194,17 @@ function renderCard(){
  if($("emptyArea"))$("emptyArea").hidden=has;
  if(!has){
   const due=dueWords().length;
-  setText("emptyTitle",words.length?"На сегодня пока всё!":"Словарь пока пуст");
-  setText("emptyText",words.length?(due?"Можно продолжить тренировку.":"Все доступные слова повторены. Следующие появятся по расписанию."):"Добавь первое немецкое слово в форму ниже.");
-  setText("sessionLabel","Тренировка завершена");
+  setText("emptyTitle",words.length?"На сьогодні поки все!": "Словник поки порожній");
+  setText("emptyText",words.length?(due?"Можна продовжити тренування.":"Всі доступні слова повторені. Наступні з'являться за розкладом."):"Додай перше німецьке слово у форму нижче.");
+  setText("sessionLabel","Тренування завершено");
   return;
  }
- setText("sessionLabel",showAll?"Просмотр всех слов":"Слова, которые пора повторить");
- setText("cardHint",flipped?"ПЕРЕВОД":"СЛОВО");
+ setText("sessionLabel",showAll?"Перегляд всіх слів":"Слова, які час повторити");
+ setText("cardHint",flipped?"ПЕРЕКЛАД": "СЛОВО");
  const fw=$("frontWord");
  if(fw){fw.textContent=flipped?current.ru:current.de;fw.className=flipped?"translation":"word";}
- setText("cardSub",flipped?current.de:"Нажми на карточку, чтобы увидеть перевод");
- if($("flashcard"))$("flashcard").setAttribute("aria-label",flipped?"Перевод показан":"Показать перевод");
+ setText("cardSub",flipped?current.de:"Натисніть на картку, щоб побачити переклад");
+ if($("flashcard"))$("flashcard").setAttribute("aria-label",flipped?"Переклад показаний":"Показати переклад");
 }
 function flip(){if(!current)return;flipped=!flipped;renderCard();}
 function answer(remembered){
@@ -216,27 +216,27 @@ function answer(remembered){
 }
 function renderList(){
  const box=$("wordList");if(!box)return;box.innerHTML="";
- if(!words.length){box.innerHTML='<p class="muted">Пока нет слов. Добавь первое выше.</p>';return;}
+ if(!words.length){box.innerHTML='<p class="muted">Поки що немає слів. Додай перше вище.</p>';return;}
  [...words].sort((a,b)=>a.de.localeCompare(b.de,"de")).forEach(w=>{
   const row=document.createElement("div");row.className="item";
   const info=document.createElement("div");
   const strong=document.createElement("strong");strong.textContent=w.de;
-  const small=document.createElement("small");small.textContent=w.ru+" · "+(w.reps||0)+" успешных повторений";
+  const small=document.createElement("small");small.textContent=w.ru+" · "+(w.reps||0)+" успішних повторень";
   info.append(strong,small);
   const acts=document.createElement("div");acts.className="item-actions";
-  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary small";edit.textContent="Изменить";edit.onclick=()=>startEdit(w.id);
-  const del=document.createElement("button");del.type="button";del.className="btn danger small";del.textContent="Удалить";del.onclick=()=>removeWord(w.id);
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary small";edit.textContent="Змінити";edit.onclick=()=>startEdit(w.id);
+  const del=document.createElement("button");del.type="button";del.className="btn danger small";del.textContent="Видалити";del.onclick=()=>removeWord(w.id);
   acts.append(edit,del);row.append(info,acts);box.append(row);
  });
 }
 function startEdit(id){
  const w=words.find(x=>x.id===id);if(!w)return;editing=id;
  $("german").value=w.de;$("russian").value=w.ru;
- setText("formTitle","Изменить слово");setText("saveBtn","Сохранить");$("cancelEdit").hidden=false;
+ setText("formTitle","Змінити слово");setText("saveBtn","Зберегти");$("cancelEdit").hidden=false;
  $("german").focus();
 }
-function resetForm(){editing=null;$("wordForm").reset();setText("formTitle","Добавить новое слово");setText("saveBtn","Добавить слово");$("cancelEdit").hidden=true;}
-function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Удалить слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&&current.id===id)chooseNext();save();}
+function resetForm(){editing=null;$("wordForm").reset();setText("formTitle","Додати нове слово");setText("saveBtn","Додати слово");$("cancelEdit").hidden=true;}
+function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Видалити слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&&current.id===id)chooseNext();save();}
 
 async function loadWords(){
  if(location.protocol==="file:")return null;
@@ -260,9 +260,9 @@ async function syncFromGitHub(manual=false){
  if(btn)btn.disabled=false;
  if(result){
   words=result.words;setSyncStatus(result.source);save();seenAll.clear();chooseNext();
-  if(manual)alert("Словарь обновлён с GitHub ("+words.length+" слов).");
+  if(manual)alert("Словник оновлено ("+words.length+" слів).");
  }else if(manual){
-  alert(location.protocol==="file:"?"Локальный режим (file://): автозагрузка с GitHub недоступна, открой по ссылке GitHub Pages.":"Не удалось загрузить deutsch-trainer-woerter.json.");
+  alert(location.protocol==="file:"?"Локальний режим (file://): автозавантаження недоступне, відкрий за посиланням GitHub Pages.":"Не вдалося завантажити deutsch-trainer-woerter.json.");
  }
 }
 
@@ -279,8 +279,8 @@ function bindUI(){
  if($("flashcard")){$("flashcard").onclick=flip;$("flashcard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}};}
  if($("knownBtn"))$("knownBtn").onclick=()=>answer(true);
  if($("againBtn"))$("againBtn").onclick=()=>answer(false);
- if($("allBtn"))$("allBtn").onclick=()=>{showAll=!showAll;seenAll.clear();setText("allBtn",showAll?"Только к повторению":"Все слова");chooseNext();};
- if($("emptyAllBtn"))$("emptyAllBtn").onclick=()=>{showAll=true;seenAll.clear();setText("allBtn","Только к повторению");chooseNext();};
+ if($("allBtn"))$("allBtn").onclick=()=>{showAll=!showAll;seenAll.clear();setText("allBtn",showAll?"Тільки до повторення": "Всі слова");chooseNext();};
+ if($("emptyAllBtn"))$("emptyAllBtn").onclick=()=>{showAll=true;seenAll.clear();setText("allBtn","Тільки до повторення");chooseNext();};
  if($("syncBtn"))$("syncBtn").onclick=()=>syncFromGitHub(true);
  if($("exportBtn"))$("exportBtn").onclick=()=>{
   const data={format:"DeutschTrainer",version:1,exportedAt:new Date().toISOString(),words};
@@ -292,10 +292,10 @@ function bindUI(){
   const file=e.target.files[0];if(!file)return;
   try{
    const incoming=extractWords(JSON.parse(await file.text()));
-   if(!incoming||!confirm("Импортировать "+incoming.length+" слов?"))return;
+   if(!incoming||!confirm("Імпортувати"+incoming.length+"слів?"))return;
    words=mergeWordsWithProgress(incoming,loadProgressMap());
-   save();showAll=false;chooseNext();alert("Готово! Словарь импортирован.");
-  }catch(err){alert("Не удалось прочитать файл JSON.");}
+   save();showAll=false;chooseNext();alert("Готово! Словник імпортований.");
+  }catch(err){alert("Не вдалося прочитати файл JSON.");}
   e.target.value="";
  };
 }
