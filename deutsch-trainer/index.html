@@ -28,7 +28,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
 <header><h1>Deutsch Trainer</h1><p></p></header>
 <main>
 <section class="panel">
- <div class="topline"><div><strong>Тренировка</strong><div class="muted" id="sessionLabel">Подбираем слова для повторения…</div></div><button class="btn secondary small" id="allBtn">Все слова</button></div>
+ <div class="topline"><div><strong>Тренировка</strong><div class="muted" id="sessionLabel">Подбираем слова для повторения…</div></div><button class="btn secondary small" id="allBtn" type="button">Все слова</button></div>
  <div class="stats">
   <div class="stat"><b id="dueCount">0</b>к повторению</div><div class="stat"><b id="knownCount">0</b>знаю</div><div class="stat"><b id="totalCount">0</b>всего слов</div>
  </div>
@@ -39,16 +39,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 12px 25px
   <div class="card" id="flashcard" role="button" tabindex="0" aria-label="Показать перевод">
    <div class="hint" id="cardHint"></div><div class="word" id="frontWord">der Wald</div><div class="sub" id="cardSub">Нажми на карточку, чтобы увидеть перевод</div>
   </div>
-  <div class="actions"><button class="btn again" id="againBtn">↻ Не запомнил</button><button class="btn good" id="knownBtn">✓ Запомнил</button></div>
+  <div class="actions"><button class="btn again" id="againBtn" type="button">↻ Не запомнил</button><button class="btn good" id="knownBtn" type="button">✓ Запомнил</button></div>
   <p class="muted" style="text-align:center;margin:10px 0 0">Сначала попробуй вспомнить перевод. Затем открой карточку и оцени себя.</p>
  </div>
- <div class="empty" id="emptyArea" hidden><h2 id="emptyTitle">На сегодня всё!</h2><p class="muted" id="emptyText">Новых слов для повторения пока нет.</p><button class="btn primary" id="emptyAllBtn">Посмотреть все слова</button></div>
+ <div class="empty" id="emptyArea" hidden><h2 id="emptyTitle">На сегодня всё!</h2><p class="muted" id="emptyText">Новых слов для повторения пока нет.</p><button class="btn primary" id="emptyAllBtn" type="button">Посмотреть все слова</button></div>
 </section>
 <section class="panel">
  <h2 id="formTitle">Добавить новое слово</h2>
  <form id="wordForm">
   <div class="formgrid"><div><label for="german">Слово или выражение</label><input id="german" type="text" required maxlength="100" placeholder=""></div><div><label for="russian">Перевод</label><input id="russian" type="text" required maxlength="160" placeholder=""></div></div>
-  <div class="form-actions"><button class="btn primary" id="saveBtn" type="submit">Добавить слово</button><button class="btn secondary" type="button" id="cancelEdit" hidden>Отмена</button></div>
+  <div class="form-actions"><button class="btn primary" id="saveBtn" type="submit">Добавить слово</button><button class="btn secondary" id="cancelEdit" type="button" hidden>Отмена</button></div>
  </form>
  <p class="muted">Можно добавлять отдельные слова и целые выражения. Например: <i>Ich gehe spazieren — Я иду гулять.</i></p>
 </section>
@@ -80,6 +80,8 @@ const CACHE_KEY="deutschTrainer_remote_cache_v1";
 const WORDS_URL="./deutsch-trainer-woerter.json";
 const intervals=[1,3,7,14,30];
 const $=id=>document.getElementById(id);
+const memoryStorage=new Map();
+
 const starter=[
  {id:"w1",de:"der Wald",ru:"лес",reps:0,due:0,created:Date.now()},
  {id:"w2",de:"der Baum",ru:"дерево",reps:0,due:0,created:Date.now()},
@@ -88,121 +90,86 @@ const starter=[
  {id:"w5",de:"spazieren gehen",ru:"гулять, ходить на прогулку",reps:0,due:0,created:Date.now()}
 ];
 
-const normText = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
-const pairKey = (de, ru) => "pair:" + normText(de) + "|" + normText(ru);
-
-function readJson(key){
- try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}
+function storageGet(key){
+ try{return window.localStorage.getItem(key);}catch(e){return memoryStorage.has(key)?memoryStorage.get(key):null;}
 }
+function storageSet(key,val){
+ try{window.localStorage.setItem(key,val);}catch(e){memoryStorage.set(key,val);}
+}
+function readJson(key){
+ try{const raw=storageGet(key);return raw?JSON.parse(raw):null;}catch(e){return null;}
+}
+function setText(id,txt){const el=$(id);if(el)el.textContent=txt;}
 
+const normText=s=>String(s||"").trim().replace(/\s+/g," ").toLowerCase();
+const pairKey=(de,ru)=>"pair:"+normText(de)+"|"+normText(ru);
+
+function extractWords(data){
+ const arr=Array.isArray(data)?data:(data&&Array.isArray(data.words)?data.words:null);
+ if(!arr||!arr.every(w=>w&&typeof w.de==="string"&&typeof w.ru==="string"))return null;
+ return arr;
+}
 function loadProgressMap(){
- const map = new Map();
- const saved = readJson(PROGRESS_KEY);
- if(saved && typeof saved === "object" && !Array.isArray(saved)){
+ const map=new Map();
+ const saved=readJson(PROGRESS_KEY);
+ if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
   for(const [k,v] of Object.entries(saved)){
-   if(v && typeof v === "object"){
-    map.set(k,{reps:Math.max(0,Number(v.reps)||0),due:Math.max(0,Number(v.due)||0)});
-   }
+   if(v&&typeof v==="object")map.set(k,{reps:Math.max(0,Number(v.reps)||0),due:Math.max(0,Number(v.due)||0)});
   }
  }
- const legacy = readJson(KEY);
+ const legacy=readJson(KEY);
  if(Array.isArray(legacy)){
   for(const w of legacy){
-   if(!w || typeof w.de !== "string" || typeof w.ru !== "string") continue;
-   const entry = {reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
-   const pKey = pairKey(w.de, w.ru);
-   if(!map.has(pKey)) map.set(pKey, entry);
-   if(w.id && !map.has("id:" + String(w.id))) map.set("id:" + String(w.id), entry);
+   if(!w||typeof w.de!=="string"||typeof w.ru!=="string")continue;
+   const entry={reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
+   const pKey=pairKey(w.de,w.ru);
+   if(!map.has(pKey))map.set(pKey,entry);
+   if(w.id&&!map.has("id:"+String(w.id)))map.set("id:"+String(w.id),entry);
   }
  }
  return map;
 }
-
 function saveProgressMap(list){
- const obj = {};
+ const obj={};
  for(const w of list){
-  const entry = {reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
-  if(w.id) obj["id:" + String(w.id)] = entry;
-  obj[pairKey(w.de, w.ru)] = entry;
+  const entry={reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
+  if(w.id)obj["id:"+String(w.id)]=entry;
+  obj[pairKey(w.de,w.ru)]=entry;
  }
- localStorage.setItem(PROGRESS_KEY, JSON.stringify(obj));
+ storageSet(PROGRESS_KEY,JSON.stringify(obj));
 }
-
-function mergeWordsWithProgress(incoming, progressMap){
+function mergeWordsWithProgress(incoming,progressMap){
  return incoming.map((w,i)=>{
-  const id = String(w.id || ("w" + i));
-  const de = String(w.de).trim();
-  const ru = String(w.ru).trim();
-  const p = progressMap.get("id:" + id) || progressMap.get(pairKey(de, ru)) || {
-   reps: Math.max(0, Number(w.reps) || 0),
-   due: Math.max(0, Number(w.due) || 0)
-  };
-  return {
-   id,
-   de,
-   ru,
-   reps: Math.max(0, Number(p.reps) || 0),
-   due: Math.max(0, Number(p.due) || 0),
-   created: Number(w.created) || Date.now()
-  };
+  const id=String(w.id||("w"+i));
+  const de=String(w.de).trim();
+  const ru=String(w.ru).trim();
+  const p=progressMap.get("id:"+id)||progressMap.get(pairKey(de,ru))||{reps:Math.max(0,Number(w.reps)||0),due:Math.max(0,Number(w.due)||0)};
+  return {id,de,ru,reps:Math.max(0,Number(p.reps)||0),due:Math.max(0,Number(p.due)||0),created:Number(w.created)||Date.now()};
  });
 }
-
-function extractWords(data){
- const arr = Array.isArray(data) ? data : (data && Array.isArray(data.words) ? data.words : null);
- if(!arr || !arr.every(w => w && typeof w.de === "string" && typeof w.ru === "string")) return null;
- return arr;
-}
-
 function loadInitialLocal(){
- const progressMap = loadProgressMap();
- const cachedRemote = extractWords(readJson(CACHE_KEY));
- if(cachedRemote){
-  return { words: mergeWordsWithProgress(cachedRemote, progressMap), source: "cache" };
- }
- const legacy = extractWords(readJson(KEY));
- if(legacy){
-  return { words: mergeWordsWithProgress(legacy, progressMap), source: "local" };
- }
- return { words: mergeWordsWithProgress(starter, progressMap), source: "fallback" };
+ const progressMap=loadProgressMap();
+ const cachedRemote=extractWords(readJson(CACHE_KEY));
+ if(cachedRemote)return {words:mergeWordsWithProgress(cachedRemote,progressMap),source:"cache"};
+ const legacy=extractWords(readJson(KEY));
+ if(legacy)return {words:mergeWordsWithProgress(legacy,progressMap),source:"local"};
+ return {words:mergeWordsWithProgress(starter,progressMap),source:"fallback"};
 }
-
-async function loadWords(){
- const progressMap = loadProgressMap();
- const url = `${WORDS_URL}?v=${Date.now()}`;
- try{
-  const res = await fetch(url, { cache: "no-store" });
-  if(!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  const remoteWords = extractWords(data);
-  if(!remoteWords) throw new Error("Неверный формат JSON");
-  localStorage.setItem(CACHE_KEY, JSON.stringify(remoteWords));
-  return { words: mergeWordsWithProgress(remoteWords, progressMap), source: "github" };
- }catch(err){
-  const cachedRemote = extractWords(readJson(CACHE_KEY));
-  if(cachedRemote){
-   return { words: mergeWordsWithProgress(cachedRemote, progressMap), source: "cache" };
-  }
-  return null;
- }
-}
-
 function setSyncStatus(source){
- const labels = {
-  github: "Источник словаря: GitHub (deutsch-trainer-woerter.json), прогресс сохранён локально.",
-  cache: "Источник словаря: офлайн-кэш последнего обновления с GitHub.",
-  local: "Источник словаря: локальные данные браузера.",
-  fallback: "Источник словаря: встроенный стартовый набор."
+ const labels={
+  github:"Источник словаря: GitHub (deutsch-trainer-woerter.json), прогресс сохранён локально.",
+  cache:"Источник словаря: офлайн-кэш последнего обновления с GitHub.",
+  local:"Источник словаря: локальные данные браузера.",
+  fallback:"Источник словаря: встроенный стартовый набор (локальный режим)."
  };
- $("syncStatus").textContent = labels[source] || labels.local;
+ setText("syncStatus",labels[source]||labels.local);
 }
 
-let init = loadInitialLocal();
-let words = init.words, current = null, flipped = false, sessionDone = 0, editing = null, showAll = false, seenAll = new Set();
-setSyncStatus(init.source);
+let init=loadInitialLocal();
+let words=init.words,current=null,flipped=false,sessionDone=0,editing=null,showAll=false,seenAll=new Set();
 
 function save(){
- localStorage.setItem(KEY, JSON.stringify(words));
+ storageSet(KEY,JSON.stringify(words));
  saveProgressMap(words);
  renderStats();
  renderList();
@@ -210,11 +177,12 @@ function save(){
 function dueNow(w){return !w.due||w.due<=Date.now();}
 function dueWords(){return words.filter(dueNow).sort((a,b)=>(a.due||0)-(b.due||0));}
 function renderStats(){
- $("dueCount").textContent=dueWords().length;
- $("knownCount").textContent=words.filter(w=>w.reps>=3).length;
- $("totalCount").textContent=words.length;
- $("listCount").textContent=words.length+" слов ＋";
- $("progressBar").style.width=(words.length?Math.min(100,sessionDone/words.length*100):0)+"%";
+ setText("dueCount",String(dueWords().length));
+ setText("knownCount",String(words.filter(w=>w.reps>=3).length));
+ setText("totalCount",String(words.length));
+ setText("listCount",words.length+" слов ＋");
+ const bar=$("progressBar");
+ if(bar)bar.style.width=(words.length?Math.min(100,sessionDone/words.length*100):0)+"%";
 }
 function chooseNext(){
  const pool=showAll?words.filter(w=>!seenAll.has(w.id)):dueWords();
@@ -222,20 +190,21 @@ function chooseNext(){
 }
 function renderCard(){
  const has=!!current;
- $("studyArea").hidden=!has;$("emptyArea").hidden=has;
+ if($("studyArea"))$("studyArea").hidden=!has;
+ if($("emptyArea"))$("emptyArea").hidden=has;
  if(!has){
   const due=dueWords().length;
-  $("emptyTitle").textContent=words.length?"На сегодня пока всё!":"Словарь пока пуст";
-  $("emptyText").textContent=words.length?(due?"Можно продолжить тренировку.":"Все доступные слова повторены. Следующие появятся по расписанию."):"Добавь первое немецкое слово в форму ниже.";
-  $("sessionLabel").textContent="Тренировка завершена";
+  setText("emptyTitle",words.length?"На сегодня пока всё!":"Словарь пока пуст");
+  setText("emptyText",words.length?(due?"Можно продолжить тренировку.":"Все доступные слова повторены. Следующие появятся по расписанию."):"Добавь первое немецкое слово в форму ниже.");
+  setText("sessionLabel","Тренировка завершена");
   return;
  }
- $("sessionLabel").textContent=showAll?"Просмотр всех слов":"Слова, которые пора повторить";
- $("cardHint").textContent=flipped?"ПЕРЕВОД":"СЛОВО";
- $("frontWord").textContent=flipped?current.ru:current.de;
- $("frontWord").className=flipped?"translation":"word";
- $("cardSub").textContent=flipped?current.de:"Нажми на карточку, чтобы увидеть перевод";
- $("flashcard").setAttribute("aria-label",flipped?"Перевод показан":"Показать перевод");
+ setText("sessionLabel",showAll?"Просмотр всех слов":"Слова, которые пора повторить");
+ setText("cardHint",flipped?"ПЕРЕВОД":"СЛОВО");
+ const fw=$("frontWord");
+ if(fw){fw.textContent=flipped?current.ru:current.de;fw.className=flipped?"translation":"word";}
+ setText("cardSub",flipped?current.de:"Нажми на карточку, чтобы увидеть перевод");
+ if($("flashcard"))$("flashcard").setAttribute("aria-label",flipped?"Перевод показан":"Показать перевод");
 }
 function flip(){if(!current)return;flipped=!flipped;renderCard();}
 function answer(remembered){
@@ -246,74 +215,95 @@ function answer(remembered){
  sessionDone++;save();chooseNext();
 }
 function renderList(){
- const box=$("wordList");box.innerHTML="";
+ const box=$("wordList");if(!box)return;box.innerHTML="";
  if(!words.length){box.innerHTML='<p class="muted">Пока нет слов. Добавь первое выше.</p>';return;}
  [...words].sort((a,b)=>a.de.localeCompare(b.de,"de")).forEach(w=>{
   const row=document.createElement("div");row.className="item";
-  const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=w.de;const small=document.createElement("small");small.textContent=w.ru+" · "+(w.reps||0)+" успешных повторений";info.append(strong,small);
+  const info=document.createElement("div");
+  const strong=document.createElement("strong");strong.textContent=w.de;
+  const small=document.createElement("small");small.textContent=w.ru+" · "+(w.reps||0)+" успешных повторений";
+  info.append(strong,small);
   const acts=document.createElement("div");acts.className="item-actions";
-  const edit=document.createElement("button");edit.className="btn secondary small";edit.textContent="Изменить";edit.onclick=()=>startEdit(w.id);
-  const del=document.createElement("button");del.className="btn danger small";del.textContent="Удалить";del.onclick=()=>removeWord(w.id);
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary small";edit.textContent="Изменить";edit.onclick=()=>startEdit(w.id);
+  const del=document.createElement("button");del.type="button";del.className="btn danger small";del.textContent="Удалить";del.onclick=()=>removeWord(w.id);
   acts.append(edit,del);row.append(info,acts);box.append(row);
  });
 }
 function startEdit(id){
- const w=words.find(x=>x.id===id);if(!w)return;editing=id;$("german").value=w.de;$("russian").value=w.ru;
- $("formTitle").textContent="Изменить слово";$("saveBtn").textContent="Сохранить";$("cancelEdit").hidden=false;
- $("german").focus();window.scrollTo({top:$("wordForm").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});
+ const w=words.find(x=>x.id===id);if(!w)return;editing=id;
+ $("german").value=w.de;$("russian").value=w.ru;
+ setText("formTitle","Изменить слово");setText("saveBtn","Сохранить");$("cancelEdit").hidden=false;
+ $("german").focus();
 }
-function resetForm(){editing=null;$("wordForm").reset();$("formTitle").textContent="Добавить новое слово";$("saveBtn").textContent="Добавить слово";$("cancelEdit").hidden=true;}
-function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Удалить слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&¤t.id===id)chooseNext();save();}
-$("wordForm").addEventListener("submit",e=>{
- e.preventDefault();const de=$("german").value.trim(),ru=$("russian").value.trim();if(!de||!ru)return;
- if(editing){const w=words.find(x=>x.id===editing);if(w){w.de=de;w.ru=ru;}}
- else{words.push({id:"w"+Date.now()+Math.random().toString(16).slice(2,6),de,ru,reps:0,due:0,created:Date.now()});}
- resetForm();save();showAll=false;chooseNext();
-});
-$("cancelEdit").onclick=resetForm;
-$("flashcard").onclick=flip;
-$("flashcard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}};
-$("knownBtn").onclick=()=>answer(true);$("againBtn").onclick=()=>answer(false);
-$("allBtn").onclick=()=>{showAll=!showAll;seenAll.clear();$("allBtn").textContent=showAll?"Только к повторению":"Все слова";chooseNext();};
-$("emptyAllBtn").onclick=()=>{showAll=true;seenAll.clear();$("allBtn").textContent="Только к повторению";chooseNext();};
-$("exportBtn").onclick=()=>{
- const data={format:"DeutschTrainer",version:1,exportedAt:new Date().toISOString(),words};
- const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="deutsch-trainer-woerter.json";a.click();URL.revokeObjectURL(url);
-};
-$("importBtn").onclick=()=>$("importFile").click();
-$("importFile").onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- try{const data=JSON.parse(await file.text());const incoming=extractWords(data);
-  if(!incoming)throw Error("bad");
-  if(!confirm("Импортировать "+incoming.length+" слов? Текущий словарь будет заменён."))return;
-  const progressMap = loadProgressMap();
-  words = mergeWordsWithProgress(incoming, progressMap);
-  save();showAll=false;chooseNext();alert("Готово! Словарь импортирован (личный прогресс сохранён).");
- }catch(err){alert("Не удалось прочитать файл. Выбери резервную копию Deutsch Trainer в формате JSON.");}
- e.target.value="";
-};
+function resetForm(){editing=null;$("wordForm").reset();setText("formTitle","Добавить новое слово");setText("saveBtn","Добавить слово");$("cancelEdit").hidden=true;}
+function removeWord(id){const w=words.find(x=>x.id===id);if(!w||!confirm("Удалить слово «"+w.de+"»?"))return;words=words.filter(x=>x.id!==id);if(current&&current.id===id)chooseNext();save();}
 
-async function syncFromGitHub(manual=false){
- const btn = $("syncBtn");
- btn.disabled = true;
- const result = await loadWords();
- btn.disabled = false;
- if(result){
-  words = result.words;
-  setSyncStatus(result.source);
-  save();
-  seenAll.clear();
-  chooseNext();
-  if(manual) alert("Словарь обновлён с GitHub (" + words.length + " слов).");
- }else if(manual){
-  alert("Не удалось загрузить deutsch-trainer-woerter.json. Используется локальная копия.");
+async function loadWords(){
+ if(location.protocol==="file:")return null;
+ const progressMap=loadProgressMap();
+ try{
+  const res=await fetch(`${WORDS_URL}?v=${Date.now()}`,{cache:"no-store"});
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const remoteWords=extractWords(await res.json());
+  if(!remoteWords)throw new Error("Bad JSON");
+  storageSet(CACHE_KEY,JSON.stringify(remoteWords));
+  return {words:mergeWordsWithProgress(remoteWords,progressMap),source:"github"};
+ }catch(e){
+  const cached=extractWords(readJson(CACHE_KEY));
+  if(cached)return {words:mergeWordsWithProgress(cached,progressMap),source:"cache"};
+  return null;
  }
 }
-$("syncBtn").onclick = () => syncFromGitHub(true);
+async function syncFromGitHub(manual=false){
+ const btn=$("syncBtn");if(btn)btn.disabled=true;
+ const result=await loadWords();
+ if(btn)btn.disabled=false;
+ if(result){
+  words=result.words;setSyncStatus(result.source);save();seenAll.clear();chooseNext();
+  if(manual)alert("Словарь обновлён с GitHub ("+words.length+" слов).");
+ }else if(manual){
+  alert(location.protocol==="file:"?"Локальный режим (file://): автозагрузка с GitHub недоступна, открой по ссылке GitHub Pages.":"Не удалось загрузить deutsch-trainer-woerter.json.");
+ }
+}
 
+function bindUI(){
+ const form=$("wordForm");
+ if(form)form.addEventListener("submit",e=>{
+  e.preventDefault();
+  const de=$("german").value.trim(),ru=$("russian").value.trim();if(!de||!ru)return;
+  if(editing){const w=words.find(x=>x.id===editing);if(w){w.de=de;w.ru=ru;}}
+  else words.push({id:"w"+Date.now()+Math.random().toString(16).slice(2,6),de,ru,reps:0,due:0,created:Date.now()});
+  resetForm();save();showAll=false;chooseNext();
+ });
+ if($("cancelEdit"))$("cancelEdit").onclick=resetForm;
+ if($("flashcard")){$("flashcard").onclick=flip;$("flashcard").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}};}
+ if($("knownBtn"))$("knownBtn").onclick=()=>answer(true);
+ if($("againBtn"))$("againBtn").onclick=()=>answer(false);
+ if($("allBtn"))$("allBtn").onclick=()=>{showAll=!showAll;seenAll.clear();setText("allBtn",showAll?"Только к повторению":"Все слова");chooseNext();};
+ if($("emptyAllBtn"))$("emptyAllBtn").onclick=()=>{showAll=true;seenAll.clear();setText("allBtn","Только к повторению");chooseNext();};
+ if($("syncBtn"))$("syncBtn").onclick=()=>syncFromGitHub(true);
+ if($("exportBtn"))$("exportBtn").onclick=()=>{
+  const data={format:"DeutschTrainer",version:1,exportedAt:new Date().toISOString(),words};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="deutsch-trainer-woerter.json";a.click();URL.revokeObjectURL(url);
+ };
+ if($("importBtn"))$("importBtn").onclick=()=>{$("importFile")?.click();};
+ if($("importFile"))$("importFile").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+   const incoming=extractWords(JSON.parse(await file.text()));
+   if(!incoming||!confirm("Импортировать "+incoming.length+" слов?"))return;
+   words=mergeWordsWithProgress(incoming,loadProgressMap());
+   save();showAll=false;chooseNext();alert("Готово! Словарь импортирован.");
+  }catch(err){alert("Не удалось прочитать файл JSON.");}
+  e.target.value="";
+ };
+}
+
+bindUI();
+setSyncStatus(init.source);
 renderStats();renderList();chooseNext();
-syncFromGitHub(false);
+if(location.protocol!=="file:")syncFromGitHub(false);
 })();
 </script>
 </body>
